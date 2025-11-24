@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Batcave Cafe - Reservations</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        bat: { 950: '#050505', 900: '#0a0a0a', 800: '#121212', 700: '#1c1c1c' },
+                        gold: { 400: '#E8C76A', 500: '#D4AF37', 600: '#b5932a' },
+                    },
+                    fontFamily: {
+                        serif: ['"Montserrat"', 'sans-serif'],
+                        sans: ['"Inter"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* CORE VARIABLES */
+        :root { 
+            --accent-gold: #D4AF37; 
+            --white: #ffffff;
+        }
+
+        body {
+            background-color: #050505;
+            background-image: radial-gradient(circle at 50% 0%, #1a1a1a 0%, #000 70%);
+            min-height: 100vh;
+            color: #e5e7eb;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #070606; }
+        ::-webkit-scrollbar-thumb { background: #D4AF37; border-radius: 4px; }
+
+        /* --- GENERAL INPUT STYLES --- */
+        input, select { 
+            background-color: rgba(255, 255, 255, 0.05); 
+            border: 1px solid #333;
+            color: #fff;
+            transition: all 0.3s ease;
+        }
+        
+        input:focus, select:focus {
+            border-color: #D4AF37;
+            background-color: rgba(0, 0, 0, 0.5);
+            outline: none;
+            box-shadow: 0 0 0 1px #D4AF37;
+        }
+
+        /* --- CALENDAR SPECIFIC STYLES --- */
+        input[type="date"] {
+            background-color: rgba(255, 255, 255, 0.05);  
+            border: 1px solid var(--accent-gold); 
+            color: #fff;
+            color-scheme: dark; 
+        }
+
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            opacity: 0.8;
+            cursor: pointer;
+        }
+        
+        /* Animations */
+        .fade-in { animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* =========================================
+           NAVIGATION STYLES
+           ========================================= */
+         nav {
+            position: fixed; 
+            top: 0; left: 0; width: 100%;
+            display: flex; align-items: center; justify-content: center;
+            padding: 20px 0;
+            background: transparent; 
+            min-height: 96px;
+            z-index: 1000; 
+            transition: all 0.3s ease;
+            pointer-events: none;
+        }
+
+        .nav-links {
+            pointer-events: auto;
+            position: relative;
+            margin: 0 auto;
+            display: flex;
+            gap: 15px; 
+            align-items: center;
+            justify-content: center;
+            padding: 8px 40px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 999px;
+            backdrop-filter: blur(12px) saturate(120%);
+            -webkit-backdrop-filter: blur(12px) saturate(120%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            z-index: 3;
+            flex-wrap: nowrap;
+        }
+
+        .nav-links li { 
+            display: flex; align-items: center;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            max-width: 200px; opacity: 1;
+        }
+
+        .nav-links li a {
+            position: relative;
+            color: var(--accent-gold);
+            font-weight: 600;
+            padding: 8px 16px;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            white-space: nowrap;
+            font-size: 0.95rem;
+        }
+
+        .nav-links li a:not(.logo-item a):hover,
+        .nav-links li a:not(.logo-item a).active {
+            transform: translateY(-2px);
+            color: var(--white);
+            background: rgba(212, 175, 55, 0.1);
+            border-color: var(--accent-gold);
+            box-shadow: 0 0 10px rgba(212, 175, 55, 0.5);
+        }
+
+        /* Logo Styles */
+        .logo-item { width: 140px; height: 60px; position: relative; display: flex; justify-content: center; align-items: center; margin: 0 10px; }
+        .logo-item a { padding: 0 !important; background: transparent !important; border: none !important; box-shadow: none !important; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; }
+        .center-logo { width: 160px; height: auto; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); object-fit: contain; z-index: 10; background: transparent !important; border: none !important; padding: 0 !important; box-shadow: none !important; filter: drop-shadow(0 0 10px rgba(212, 175, 55, 0.6)); transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .center-logo:hover { transform: translate(-50%, -50%) scale(1.15); filter: brightness(1.2) drop-shadow(0 0 10px rgba(255, 215, 0, 0.9)) drop-shadow(0 0 25px rgba(212, 175, 55, 0.7)); cursor: pointer; }
+
+        /* Stealth Scroll */
+        .nav-links { transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+        nav.scrolled .nav-links { background: transparent; border-color: transparent; box-shadow: none; gap: 0; padding: 8px 0; width: fit-content; }
+        nav.scrolled .nav-links li:not(.logo-item) { max-width: 0; opacity: 0; padding: 0; margin: 0; pointer-events: none; }
+        nav.scrolled .center-logo { filter: drop-shadow(0 0 5px rgba(212, 175, 55, 0.2)); transform: translate(-50%, -50%) scale(0.8); }
+        nav.scrolled .nav-links:hover { background: rgba(0,0,0,0.85); border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 10px 30px rgba(0,0,0,0.5); gap: 15px; padding: 8px 40px; backdrop-filter: blur(12px) saturate(120%); }
+        nav.scrolled .nav-links:hover li:not(.logo-item) { max-width: 200px; opacity: 1; pointer-events: auto; }
+        nav.scrolled .nav-links:hover .center-logo { filter: drop-shadow(0 0 15px rgba(212, 175, 55, 0.7)); transform: translate(-50%, -50%) scale(1); }
+        nav.scrolled .center-logo:hover { filter: brightness(1.2) drop-shadow(0 0 10px rgba(255, 215, 0, 0.9)) drop-shadow(0 0 25px rgba(212, 175, 55, 0.7)); transform: translate(-50%, -50%) scale(1.15); }
+
+        @media (max-width: 900px) {
+            nav { pointer-events: auto; flex-direction: column; padding: 10px; }
+            .nav-links { width: 100%; justify-content: flex-start; overflow-x: auto; padding: 10px 20px; border-radius: 15px; }
+            .nav-links::-webkit-scrollbar { display: none; }
+            .logo-item { min-width: 100px; }
+            .center-logo { width: 100px; }
+        }
+        
+        /* Tab Pill Container */
+        .tab-pill-container {
+            background: #000; border: 1px solid #D4AF37;
+            border-radius: 999px; padding: 4px;
+            display: inline-flex; gap: 0;
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.2);
+        }
+        
+        .tab-btn {
+            padding: 0.6rem 2rem; border-radius: 999px;
+            font-weight: 700; font-size: 0.95rem; transition: all 0.3s;
+            color: #D4AF37;
+        }
+        
+        .tab-btn.active { background-color: #D4AF37; color: #000; }
+        .tab-btn:not(.active):hover { color: #fff; }
+
+        /* Split Layout Styles */
+        .sanctum-container {
+            display: flex; flex-direction: column;
+            background: #0a0a0a; border-radius: 30px; overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.08);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+        }
+
+        @media (min-width: 1024px) { .sanctum-container { flex-direction: row; min-height: 650px; } }
+
+        .left-panel {
+            position: relative;
+            background-image: url('https://images.unsplash.com/photo-1554118811-1e0d58224f24?q=80&w=1947&auto=format&fit=crop');
+            background-size: cover; background-position: center;
+            display: flex; flex-direction: column; justify-content: center; padding: 3rem;
+        }
+
+        .left-panel::before {
+            content: ''; position: absolute; inset: 0;
+            background: linear-gradient(to right, rgba(0,0,0,0.8), rgba(0,0,0,0.4));
+        }
+
+        .right-panel {
+            padding: 2rem; background: rgba(15, 15, 15, 0.95);
+            display: flex; flex-direction: column; justify-content: center;
+        }
+
+        .form-label { color: #9ca3af; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.4rem; display: block; }
+        
+        /* Checkbox */
+        input[type="checkbox"] {
+            accent-color: #D4AF37; width: 1rem; height: 1rem;
+            background-color: #0f0f0f; border: 1px solid #555; cursor: pointer;
+        }
+
+        /* Fee Box */
+        .fee-box {
+            border: 1px solid #D4AF37; border-radius: 12px;
+            background: rgba(212, 175, 55, 0.05); padding: 1.5rem;
+            text-align: center; margin-bottom: 1.5rem;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center font-sans">
+
+    <nav>
+        <ul class="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="menu.html">Menu</a></li>
+            
+            <li class="logo-item">
+                <a href="index.html">
+                    <img src="media/logo.png" class="center-logo" alt="Logo" onerror="this.src='https://images.unsplash.com/photo-1517585356942-8c886e92701b?auto=format&fit=crop&q=80&w=200'">
+                </a>
+            </li>
+
+            <li><a href="#" class="active">Book Room</a></li>
+            <li><a href="index.html#faqs">FAQs</a></li>
+        </ul>
+    </nav>
+
+    <main class="w-full max-w-7xl px-4 mt-36 mb-20 fade-in">
+        
+        <div class="sanctum-container">
+            
+            <div class="left-panel lg:w-5/12">
+                <div class="relative z-10 text-white">
+                    <div class="mb-6">
+                        <span class="text-gold-500 font-bold tracking-[0.3em] text-sm uppercase block mb-2">The Sanctum</span>
+                        <h1 class="font-serif text-5xl md:text-6xl font-bold leading-tight">
+                            Reserve Your<br><span class="text-gold-500">Space</span>
+                        </h1>
+                    </div>
+                    <p class="text-gray-300 leading-relaxed mb-8 max-w-md">
+                        Escape the noise. Immerse yourself in a focused environment tailored for deep work, study, or intimate gatherings.
+                    </p>
+                    
+                    <div class="flex gap-4 text-gold-500">
+                        <div class="flex items-center gap-2"><i class="fas fa-wifi"></i> <span class="text-xs font-bold uppercase">Fiber Wifi</span></div>
+                        <div class="flex items-center gap-2"><i class="fas fa-plug"></i> <span class="text-xs font-bold uppercase">Power</span></div>
+                        <div class="flex items-center gap-2"><i class="fas fa-mug-hot"></i> <span class="text-xs font-bold uppercase">Artisan Coffee</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="right-panel lg:w-7/12">
+                
+                <div class="flex justify-center mb-8">
+                    <div class="tab-pill-container">
+                        <button onclick="switchTab('study')" id="tab-study" class="tab-btn active">Study Room</button>
+                        <button onclick="switchTab('event')" id="tab-event" class="tab-btn">Event Reservation</button>
+                    </div>
+                </div>
+
+                <div id="studyWrapper" class="block fade-in">
+                    <div class="text-center mb-6">
+                        <h2 class="font-serif text-3xl font-bold text-white mb-1">Book a Study Room</h2>
+                        <p class="text-gray-500 text-xs tracking-widest uppercase">Focus • Energize • Productivity</p>
+                    </div>
+
+                    <form id="studyForm" onsubmit="handleStudyReservation(event)" class="space-y-5">
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="form-label">Name<span class="text-gold-500">*</span></label>
+                                <input type="text" id="Name" required placeholder="e.g. Nina Sy" class="w-full rounded-lg px-4 py-3 text-sm placeholder-gray-600">
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="form-label">Start Time</label>
+                                    <input type="time" id="studyTime" value="13:00" onchange="calcStudyFee()" class="w-full rounded-lg px-4 py-3 text-sm text-center">
+                                </div>
+                                <div class="relative">
+                                    <label class="form-label">End Time</label>
+                                    <input type="time" id="studyEndTime" value="15:00" onchange="calcStudyFee()" class="w-full rounded-lg px-4 py-3 text-sm text-center">
+                                    <p id="timeError" class="text-red-500 text-[10px] mt-1 hidden font-bold absolute -bottom-5 left-0 w-full whitespace-nowrap">Invalid duration</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            
+
+                             <div>
+                                <label class="form-label">Reservation Date</label>
+                                <input type="date" id="studyDate" required class="w-full rounded-lg px-4 py-3 text-sm">
+                            </div>
+                            <div>
+                                <label class="form-label">Contact Email <span class="text-gold-500">*</span></label>
+                                <input type="email" id="studyEmail" required placeholder="ninasy@gmail.com" class="w-full rounded-lg px-4 py-3 text-sm placeholder-gray-600">
+                            </div>
+                        </div>
+
+            
+
+                        <div class="fee-box mt-6">
+                            <span class="block text-gray-400 text-xs font-medium uppercase tracking-widest mb-1">Total Fee</span>
+                            <div class="text-4xl font-serif font-bold text-gold-500">
+                                PHP <span id="studyTotal">700</span>
+                            </div>
+                            <div id="durationLabel" class="text-gray-500 text-xs mt-1">2 hrs</div>
+                        </div>
+
+                        <button type="submit" id="studySubmitBtn"
+                            class="w-full py-4 rounded-full bg-gold-500 text-black font-bold text-sm tracking-wider uppercase hover:bg-gold-400 transform transition hover:-translate-y-1 shadow-lg shadow-gold-500/20">
+                            Book Study Room
+                        </button>
+                    </form>
+                </div>
+
+                <div id="eventWrapper" class="hidden fade-in">
+                    <div class="text-center mb-6">
+                        <h2 class="font-serif text-3xl font-bold text-white mb-1">Event Reservation</h2>
+                        <p class="text-gold-500 text-xs tracking-widest uppercase">Celebrate • Gather • Party</p>
+                    </div>
+
+                    <form id="eventForm" onsubmit="handleEventReservation(event)" class="space-y-5">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">               
+                            <div>
+                                <label class="form-label">Contact Name</label>
+                                <input type="text" placeholder="e.g. Nina Sy" required class="w-full rounded-lg px-4 py-3 text-sm placeholder-gray-600">
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="form-label">Start Time</label>
+                                    <input type="time" id="eventTime" value="13:00" onchange="calcStudyFee()" class="w-full rounded-lg px-4 py-3 text-sm text-center">
+                                </div>
+                                <div class="relative">
+                                    <label class="form-label">End Time</label>
+                                    <input type="time" id="eventEndTime" value="15:00" onchange="calcStudyFee()" class="w-full rounded-lg px-4 py-3 text-sm text-center">
+                                    <p id="timeError" class="text-red-500 text-[10px] mt-1 hidden font-bold absolute -bottom-5 left-0 w-full whitespace-nowrap">Invalid duration</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="form-label">Event Type</label>
+                                <select class="w-full rounded-lg px-4 py-3 text-sm appearance-none">
+                                    <option>Birthday Party</option>
+                                    <option>Org Meeting</option>
+                                    <option>Reunion</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">No. of Guests</label>
+                                <input type="number" id="guestCount" min="10" max="20" value="15" onchange="calcEventFee()" class="w-full rounded-lg px-4 py-3 text-sm">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                           <div>
+                                <label class="form-label">Event Date</label>
+                                <input type="date" id="eventDate" required class="w-full rounded-lg px-4 py-3 text-sm">
+                            </div>
+
+                            <div>
+                                <label class="form-label">Contact Email</label>
+                                <input type="email" id="eventEmail" placeholder="ninasy@gmail.com" required class="w-full rounded-lg px-4 py-3 text-sm placeholder-gray-600">
+                            </div>
+                        </div>
+
+                        <div class="border border-dashed border-gray-700 rounded-xl p-4 mt-2">
+                            <label class="form-label text-gold-500 mb-2">Equipment</label>
+                            <div class="flex flex-col gap-2">
+                                <label class="flex items-center gap-2 cursor-pointer text-gray-300 hover:text-white text-sm">
+                                    <input type="checkbox" id="projector" onchange="calcEventFee()">
+                                   Projector (+PHP 150)
+                                </label>
+                                <label class="flex items-center gap-2 cursor-pointer text-gray-300 hover:text-white text-sm">
+                                    <input type="checkbox" id="mic and speaker" onchange="calcEventFee()">
+                                   Microphone and speaker (+PHP 150)
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="fee-box mt-6">
+                            <span class="block text-gray-400 text-xs font-medium uppercase tracking-widest mb-1">Estimated Event Total</span>
+                            <div class="text-4xl font-serif font-bold text-gold-500">
+                                PHP <span id="eventTotal">3000</span>
+                            </div>
+                            <div id="eventDurationLabel" class="text-gray-500 text-xs mt-1">2 hrs</div>
+                            <div class="text-gray-500 text-[10px] mt-1">Base Venue: PHP 1,500 + Entrance: PHP 100/head</div>
+                        </div>
+                            </div>
+                            
+                        <button type="eventSubmit" class="w-full py-4 rounded-full bg-gold-500 text-black font-bold text-sm tracking-wider uppercase hover:bg-gold-400 transform transition hover:-translate-y-1 shadow-lg shadow-gold-500/20">
+                            Request Event Booking
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="successModal" class="fixed inset-0 z-50 hidden overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="flex items-center justify-center min-h-screen px-4">
+            <div class="fixed inset-0 bg-black bg-opacity-95 transition-opacity" onclick="closeModal()"></div>
+            
+            <div class="bg-bat-800 border border-gold-500 rounded-2xl overflow-hidden shadow-2xl shadow-gold-500/20 transform transition-all max-w-md w-full relative z-10 p-6">
+                <div class="text-center">
+                    <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-gold-500/20 mb-4">
+                        <i class="fas fa-check text-2xl text-gold-500"></i>
+                    </div>
+                    <h3 class="text-2xl font-serif font-bold text-white mb-2">Received!</h3>
+                    <div class="text-gray-300 mb-6 text-sm" id="modalDetails"></div>
+                    
+                    <div class="flex gap-3">
+                        <button onclick="window.print()" class="flex-1 py-3 border border-gold-500 text-gold-500 rounded-lg hover:bg-gold-500 hover:text-black transition text-sm font-bold">
+                            Print
+                        </button>
+                        <button onclick="closeModal()" class="flex-1 py-3 bg-gold-500 text-black font-bold rounded-lg hover:bg-gold-400 transition text-sm">
+                            Close
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Init Defaults
+        const defaultDate = '2025-11-01';
+        document.getElementById('studyDate').value = defaultDate;
+        document.getElementById('eventDate').value = defaultDate;
+
+        // SCROLL EFFECT LOGIC
+        window.addEventListener('scroll', () => {
+            const nav = document.querySelector('nav');
+            if (window.scrollY > 50) {
+                nav.classList.add('scrolled');
+            } else {
+                nav.classList.remove('scrolled');
+            }
+        });
+
+        // Tab Switching Logic
+        function switchTab(tab) {
+            const studyWrapper = document.getElementById('studyWrapper');
+            const eventWrapper = document.getElementById('eventWrapper');
+            const tabStudy = document.getElementById('tab-study');
+            const tabEvent = document.getElementById('tab-event');
+
+            if(tab === 'study') {
+                studyWrapper.classList.remove('hidden');
+                eventWrapper.classList.add('hidden');
+                tabStudy.classList.add('active');
+                tabEvent.classList.remove('active');
+            } else {
+                studyWrapper.classList.add('hidden');
+                eventWrapper.classList.remove('hidden');
+                tabEvent.classList.add('active');
+                tabStudy.classList.remove('active');
+            }
+        }
+
+        // --- CALCULATION LOGIC ---
+        // 1. Convert "HH:MM" string into total minutes
+        function getMinutes(timeStr) {
+            if (!timeStr) return 0;
+            let [h, m] = timeStr.split(':').map(Number);
+            return h * 60 + m;
+        }
+
+        // 2. Adjust for Business Hours (1 PM to 1 AM)
+        function getBusinessMinutes(timeStr) {
+            let mins = getMinutes(timeStr);
+            if (mins < 240) mins += 1440; // 1440 mins = 24 hours (for early morning next day)
+            return mins;
+        }
+
+        // --- STUDY ROOM FEE CALCULATION ---
+        function calcStudyFee() {
+            // Get values from the inputs
+            const startStr = document.getElementById('studyTime').value;
+            const endStr = document.getElementById('studyEndTime').value;
+            
+            // DOM Elements to update
+            const errorMsg = document.getElementById('timeError');
+            const submitBtn = document.getElementById('studySubmitBtn');
+            const totalDisplay = document.getElementById('studyTotal');
+            const durationDisplay = document.getElementById('durationLabel');
+
+            // Convert to comparable minutes
+            const startVal = getBusinessMinutes(startStr);
+            const endVal = getBusinessMinutes(endStr);
+            
+            // Business Hours in Minutes: Opens 1:00 PM (780), Closes 1:00 AM (1500)
+            const openMins = 780; 
+            const closeMins = 1500;
+
+            // VALIDATION
+            if (startVal < openMins || startVal > closeMins || 
+                endVal < openMins || endVal > closeMins || 
+                endVal <= startVal) {
+                
+                errorMsg.classList.remove('hidden'); 
+                totalDisplay.innerText = "0";
+                durationDisplay.innerText = "--";
+                
+                submitBtn.disabled = true;
+                submitBtn.style.opacity = "0.5";
+                submitBtn.style.cursor = "not-allowed";
+                return;
+            }
+
+            // Valid State
+            errorMsg.classList.add('hidden'); 
+            submitBtn.disabled = false;
+            submitBtn.style.opacity = "1";
+            submitBtn.style.cursor = "pointer";
+
+            // CALCULATION
+            const durationMins = endVal - startVal;
+            const ratePerMin = 50 / 60; // 50 pesos per hour
+            let total = durationMins * ratePerMin;
+           
+            // Update UI
+            totalDisplay.innerText = Math.round(total);
+            
+            // Format Label
+            let h = Math.floor(durationMins / 60);
+            let m = durationMins % 60;
+            durationDisplay.innerText = `${h > 0 ? h + ' hrs ' : ''}${m > 0 ? m + ' mins' : ''}`;
+        }
+
+        // --- EVENT FEE CALCULATION (Added) ---
+        function calcStudyFee() {
+            // Get values from the inputs
+            const startStr = document.getElementById('eventStartTime').value;
+            const endStr = document.getElementById('eventEndTime').value;
+            
+            // DOM Elements to update
+            const errorMsg = document.getElementById('timeError');
+            const submitBtn = document.getElementById('eventSubmit');
+            const totalDisplay = document.getElementById('eventTotal');
+            const durationDisplay = document.getElementById('durationLabel');
+
+            // Convert to comparable minutes
+            const startVal = getBusinessMinutes(startStr);
+            const endVal = getBusinessMinutes(endStr);
+            
+            // Business Hours in Minutes: Opens 1:00 PM (780), Closes 1:00 AM (1500)
+            const openMins = 780; 
+            const closeMins = 1500;
+
+            // VALIDATION
+            if (startVal < openMins || startVal > closeMins || 
+                endVal < openMins || endVal > closeMins || 
+                endVal <= startVal) {
+                
+                errorMsg.classList.remove('hidden'); 
+                totalDisplay.innerText = "0";
+                durationDisplay.innerText = "--";
+                
+                submitBtn.disabled = true;
+                submitBtn.style.opacity = "0.5";
+                submitBtn.style.cursor = "not-allowed";
+                return;
+            }
+
+            // Valid State
+            errorMsg.classList.add('hidden'); 
+            submitBtn.disabled = false;
+            submitBtn.style.opacity = "1";
+            submitBtn.style.cursor = "pointer";
+
+            // CALCULATION
+            const durationMins = endVal - startVal;
+            const ratePerMin = 50 / 60; // 50 pesos per hour
+            let total = durationMins * ratePerMin;
+
+            // Equipment Fees (Per hour of duration)
+            const durationHours = durationMins / 60;
+            
+           
+            // Update UI
+            totalDisplay.innerText = Math.round(total);
+            
+            // Format Label
+            let h = Math.floor(durationMins / 60);
+            let m = durationMins % 60;
+            durationDisplay.innerText = `${h > 0 ? h + ' hrs ' : ''}${m > 0 ? m + ' mins' : ''}`;
+        }
+        // --- SUBMISSION HANDLERS ---
+        function handleStudyReservation(e) {
+            e.preventDefault();
+            const total = document.getElementById('studyTotal').innerText;
+            const email = document.getElementById('studyEmail').value;
+            const label = document.getElementById('durationLabel').innerText;
+            
+            // FIX: Use .value directly, not .options
+            const start = document.getElementById('studyTime').value; 
+            const end = document.getElementById('studyEndTime').value;
+            
+            showModal(`Study Room booked from <b class="text-gold-500">${start} to ${end}</b> (${label}).<br><br>
+                        Total: <b class="text-gold-500">PHP ${total}</b>.<br>
+                        Confirmation sent to ${email}.`);
+        }
+
+        function handleEventReservation(e) {
+            e.preventDefault();
+            const total = document.getElementById('eventTotal').innerText;
+            const email = document.getElementById('eventEmail').value;
+            const date = document.getElementById('eventDate').value;
+            
+            showModal(`Event Request Received for <b class="text-gold-500">${date}</b>.<br><br>
+                        Est. Total: <b class="text-gold-500">PHP ${total}</b>.<br>
+                        We will contact ${email} shortly.`);
+        }
+
+        function showModal(htmlContent) {
+            document.getElementById('modalDetails').innerHTML = htmlContent;
+            document.getElementById('successModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('successModal').classList.add('hidden');
+        }
+
+        // Initialize Calculators
+        calcStudyFee();
+        calcEventFee();
+    </script>
+</body>
+</html>
